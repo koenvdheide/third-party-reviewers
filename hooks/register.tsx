@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Finding, FindingStatus, Reviewer, Run } from '../types'
-import { AGY_AGENT_FILE, AGY_AGENT_TEXT, CODEX_MODEL, EFFORTS, Lines, NAME, SAFE_ID, agyArgv, agyInput, agyParser, buildPrompt, codexArgv, codexParser, defaultEffort, newestGemini, snapshot } from './cli'
+import { AGY_AGENT_FILE, AGY_AGENT_TEXT, EFFORTS, Lines, NAME, SAFE_ID, agyArgv, agyInput, agyParser, buildPrompt, codexArgv, codexParser, defaultEffort, newestGemini, snapshot } from './cli'
 import type { Exe, Outcome, Parser, RawFinding } from './cli'
 import { STATUSES, applyOverrule, applyRecord, citationOf, findingOf, outcome, overrulePrompt, tallyOf } from './findings'
 import type { RecordResult } from './findings'
@@ -253,7 +253,7 @@ type StartRequest = {
   text: string | null
   files: string[]
   effort: string
-  model: string
+  model: string | null
   exe: Exe
 }
 
@@ -685,7 +685,7 @@ export const register: Register = on => {
     const effort = input.effort ?? defaultEffort(input.reviewer, input.mode)
     if (!EFFORTS[input.reviewer].includes(effort)) return { deny: `Effort ${effort} is not allowed for ${NAME[input.reviewer]}; use one of ${EFFORTS[input.reviewer].join(', ')}.` }
     if (input.model !== undefined && !SAFE_ID.test(input.model)) return { deny: `The model id ${JSON.stringify(input.model)} has characters a model id never has.` }
-    const model = input.reviewer === 'codex' ? (input.model ?? CODEX_MODEL) : `${input.model ?? i.gemini?.model}-${effort}`
+    const model = input.reviewer === 'codex' ? (input.model ?? null) : `${input.model ?? i.gemini?.model}-${effort}`
     const files = input.artifact?.files ?? []
     const texts = input.artifact?.text === undefined ? [] : [input.artifact.text]
     for (const file of files) {

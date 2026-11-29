@@ -23,7 +23,7 @@ export type Run = {
   id: string
   reviewer: Reviewer
   mode: string
-  model: string
+  model: string | null
   effort: string
   targets: string[]
   startedAt: number

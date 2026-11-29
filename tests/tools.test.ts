@@ -76,6 +76,8 @@ describe('runs', () => {
       expect(r.findings.map((f: any) => f.citation)).toEqual(['line-out-of-range', 'no-location', 'not-checked'])
       expect(typeof r.durationMs).toBe('number')
       expect(w.spawns[0]?.argv[0]).toBe(w.codexExe)
+      expect(w.spawns[0]?.argv).not.toContain('-m')
+      expect(r.model).toBe(null)
       expect(w.spawns[0]?.cwd).toBe(w.work)
       expect(w.submitted).toEqual([])
     })

@@ -75,6 +75,7 @@ describe('argv', () => {
       'codex', 'exec', '--json', '--output-schema', '/plugin/schemas/review.json', '-s', 'read-only', '--skip-git-repo-check', '-m', 'gpt-6.1-sol',
       '-c', 'model_reasoning_effort=xhigh', '-c', 'web_search=live', '-c', 'model_reasoning_summary=concise', '--ephemeral',
     ])
+    expect(codexArgv({ argv: ['codex'] }, { model: null, effort: 'high', isRepo: true, schema: 's' })).not.toContain('-m')
   })
   test('agy and its stdin line', () => {
     expect(agyArgv({ argv: ['agy'] }, { model: 'gemini-3.8-flash-high', schema: '/plugin/schemas/review.json' })).toEqual([

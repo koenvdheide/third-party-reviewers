@@ -7,7 +7,6 @@ export type Outcome = { review: Review | null; failure: string | null; deniedSte
 export type Parser = { line: (event: unknown) => string | null; stderr?: (text: string) => void; finish: (exitCode: number | null) => Outcome }
 
 export const NAME: Record<Reviewer, string> = { codex: 'Codex', gemini: 'Gemini' }
-export const CODEX_MODEL = 'gpt-6.1-sol'
 export const SAFE_ID = /^[A-Za-z0-9._-]+$/
 export const EFFORTS: Record<Reviewer, readonly string[]> = {
   codex: ['low', 'medium', 'high', 'xhigh'],
@@ -90,11 +89,11 @@ export function snapshot(path: string, text: string): string {
   return [`File ${path}:`, ...text.split(/\r?\n/).map((line, i) => `${i + 1}| ${line}`)].join('\n')
 }
 
-export function codexArgv(exe: Exe, o: { model: string; effort: string; isRepo: boolean; schema: string }): string[] {
+export function codexArgv(exe: Exe, o: { model: string | null; effort: string; isRepo: boolean; schema: string }): string[] {
   return [
     ...exe.argv, 'exec', '--json', '--output-schema', o.schema, '-s', 'read-only',
     ...(o.isRepo ? [] : ['--skip-git-repo-check']),
-    '-m', o.model,
+    ...(o.model === null ? [] : ['-m', o.model]),
     '-c', `model_reasoning_effort=${o.effort}`, '-c', 'web_search=live', '-c', 'model_reasoning_summary=concise',
     '--ephemeral',
   ]
