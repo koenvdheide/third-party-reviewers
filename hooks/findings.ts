@@ -48,11 +48,9 @@ function write(all: readonly Run[], findingId: string, change: Partial<Finding>)
   return all.map(r => (r.id !== runId ? r : { ...r, findings: r.findings.map(f => (f.id !== findingId ? f : { ...f, ...change })) }))
 }
 
-const missing = (findingId: string) => ({ ok: false as const, reason: `There is no finding ${findingId} in this conversation.` })
-
 export function applyRecord(all: readonly Run[], findingId: string, status: FindingStatus, evidence: string): { next: Run[]; result: RecordResult } {
   const target = findingOf(all, findingId)
-  if (!target) return { next: [...all], result: missing(findingId) }
+  if (!target) return { next: [...all], result: { ok: false, reason: `There is no finding ${findingId} in this conversation.` } }
   if (target.overrule === 'reject' && status === 'applied') {
     return { next: [...all], result: { ok: false, reason: `The user rejected ${findingId}; do not apply it.` } }
   }
@@ -63,5 +61,5 @@ export function applyRecord(all: readonly Run[], findingId: string, status: Find
 }
 
 export function applyOverrule(all: readonly Run[], findingId: string, overrule: Overrule | null): Run[] {
-  return findingOf(all, findingId) ? write(all, findingId, { overrule }) : [...all]
+  return write(all, findingId, { overrule })
 }

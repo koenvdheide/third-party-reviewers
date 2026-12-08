@@ -4,7 +4,7 @@ export type Exe = { argv: readonly string[]; env?: Record<string, string> }
 export type RawFinding = { severity: string; title: string; claim: string; file: string | null; line: number | null; symbol: string | null }
 export type Review = { verdict: string; response: string; findings: RawFinding[] }
 export type Outcome = { review: Review | null; failure: string | null; deniedSteps: string[]; stderr?: string }
-export type Parser = { line: (event: unknown) => void; stderr?: (text: string) => void; finish: (exitCode: number | null) => Outcome }
+export type Parser = { line: (event: unknown) => void; stderr: (text: string) => void; finish: (exitCode: number | null) => Outcome }
 
 export const NAME: Record<Reviewer, string> = { codex: 'Codex', gemini: 'Gemini' }
 export const SAFE_ID = /^[A-Za-z0-9._-]+$/
@@ -102,7 +102,7 @@ export function codexArgv(exe: Exe, o: { model: string | null; effort: string; i
 // agy 1.3.0 writes files anywhere, even in plan mode and against the user's permissions, so the
 // reviewer runs as an agent that has no tool able to write. agy loads it from its working directory.
 // `finish` is the tool that returns the --json-schema answer; without it there is no structured_output.
-export const AGY_AGENT = 'tpr-reviewer'
+const AGY_AGENT = 'tpr-reviewer'
 export const AGY_AGENT_FILE = `.agents/agents/${AGY_AGENT}.md`
 export const AGY_AGENT_TEXT = `---
 name: ${AGY_AGENT}
@@ -286,16 +286,9 @@ export function codexParser(): Parser {
   let completed = false
   let failure: string | null = null
   let lastError: string | null = null
-  let err = ''
-  let cut = false
+  const err = tail()
   return {
-    stderr(text) {
-      err += text
-      if (err.length > STDERR_KEPT) {
-        err = err.slice(-STDERR_KEPT)
-        cut = true
-      }
-    },
+    stderr: err.push,
     line(event) {
       const e = event as Json
       if (e?.type === 'item.completed' && e.item?.type === 'agent_message') last = String(e.item.text ?? '')
@@ -309,7 +302,7 @@ export function codexParser(): Parser {
     },
     finish(exitCode) {
       // Prefer the structured turn failure over noisy stderr.
-      const printed = failure === null && err.trim() !== '' ? `; Codex printed: ${cut ? '...' : ''}${err.trim()}` : ''
+      const printed = failure === null && err.text() !== undefined ? `; Codex printed: ${err.text()}` : ''
       const reported = failure === null && lastError !== null ? `; Codex reported: ${lastError}` : ''
       const fail = (why: string): Outcome => ({ review: null, failure: why + reported + printed, deniedSteps: [] })
       if (failure !== null) return fail(`Codex failed: ${failure}`)
@@ -335,21 +328,30 @@ function describeStep(s: Json): string {
 
 const STDERR_KEPT = 2000
 
+// The end of what a reviewer printed on stderr, marked with `...` once its start was dropped.
+function tail() {
+  let kept = ''
+  let cut = false
+  return {
+    push(text: string) {
+      kept += text
+      if (kept.length > STDERR_KEPT) {
+        kept = kept.slice(-STDERR_KEPT)
+        cut = true
+      }
+    },
+    text: () => (kept.trim() === '' ? undefined : `${cut ? '...' : ''}${kept.trim()}`),
+  }
+}
+
 export function agyParser(): Parser {
   let result: Json | null = null
   const denied: string[] = []
   // agy's docs put permission notices on stderr, and a failed start explains itself there, in no
   // documented format, so the run keeps the end of that output.
-  let err = ''
-  let cut = false
+  const err = tail()
   return {
-    stderr(text) {
-      err += text
-      if (err.length > STDERR_KEPT) {
-        err = err.slice(-STDERR_KEPT)
-        cut = true
-      }
-    },
+    stderr: err.push,
     line(event) {
       const e = event as Json
       if (e?.event === 'step_update') {
@@ -359,7 +361,7 @@ export function agyParser(): Parser {
       if (e?.event === 'result') result = (e.result ?? {}) as Json
     },
     finish(exitCode) {
-      const printed = err.trim() === '' ? undefined : `${cut ? '...' : ''}${err.trim()}`
+      const printed = err.text()
       const fail = (why: string): Outcome => ({ review: null, failure: printed ? `${why}; agy printed: ${printed}` : why, deniedSteps: denied })
       if (result === null) return fail('agy ended without a result event')
       if (result.status !== 'SUCCESS') return fail(`agy reported ${result.status}${result.error ? `: ${result.error}` : ''}`)

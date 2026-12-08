@@ -133,10 +133,7 @@ async function ensure($: Engine): Promise<Installed> {
 }
 
 function available(i: Installed): Reviewer[] {
-  const out: Reviewer[] = []
-  if (i.codex) out.push('codex')
-  if (i.gemini) out.push('gemini')
-  return out
+  return (Object.keys(NAME) as Reviewer[]).filter(r => i[r] !== null)
 }
 
 // The directory goes in through the environment, so no shell parses it: cmd.exe would expand
@@ -595,7 +592,7 @@ async function readOutcome($: Engine, run: Run, dir: string): Promise<Outcome> {
   const stream = $.process.spawn({ argv: read.argv, env: read.env })
   for await (const chunk of stream) {
     if (chunk.stream === 'stdout') lines.push(chunk.text).forEach(note)
-    else parser.stderr?.(chunk.text)
+    else parser.stderr(chunk.text)
   }
   lines.flush().forEach(note)
   const { code } = await stream.result

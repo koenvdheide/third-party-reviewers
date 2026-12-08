@@ -20,8 +20,6 @@ Use `review_start` with `reviewer: "gemini"`, following the shared guide.
 
 The tool runs the Antigravity CLI (`agy`) from a temporary directory with read-only tools. It reads the UTF-8 text files at the absolute `artifact.files` paths and embeds numbered snapshots in the prompt, so they need no Antigravity file permissions. Keep the reviewed files unchanged until the review ends: citation checks then read them from disk.
 
-If this skill includes a discovery failure, report its diagnostic and follow the recovery guidance below; availability is rechecked when a new session starts. Otherwise, if `review_start` is unavailable, check CLI discovery and mod loading: reviews require this plugin enabled in Claude Code v2.1.299 or later with mods on; claude.ai and Cowork load no mods.
-
 ## Model and effort
 
 Defaults: the newest Gemini release returned by `agy models` when the session starts, with effort set from the mode. Leave `model` unset to use this default. Override when requested or justified by the material: `model` takes a base ID without an effort suffix, and the tool's `effort` parameter lists the accepted values. The tool requests `<model>-<effort>` without rechecking `agy models`, so pick an effort that model offers.
@@ -36,4 +34,4 @@ Inspect `deniedSteps`, `stderr` and `failure`. `deniedSteps` includes reported t
 
 Apply the shared guide's coverage rules even when the result event, exit and schema checks succeed despite failed steps. For an essential failed read, check whether the user-authorized material can be supplied as `artifact.files` snapshots or a sanitized `artifact.text` excerpt; snapshots avoid repeating the CLI read. State what was supplied and what remains unverified.
 
-For a failed run, report its `failure` text and any diagnostic establishing the cause. Retry only after a concrete change addresses that cause, such as correcting the input, supplying the missing material or restoring CLI availability. Authentication, rate-limit and environment failures require that condition to change. After a cancellation, resume only when requested. If recovery depends on the user, state the needed action and stop.
+For a failed run, also report any diagnostic establishing its cause; supplying missing material is one change that can address it.
