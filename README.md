@@ -63,7 +63,7 @@ The plugin is a mod, code that Claude Code runs. It has no server and makes no n
 ### Files it writes
 
 - A temporary directory for each review, `third-party-reviewers/<run id>/` under `TEMP` or `TMPDIR`, or else `third-party-reviewers-<user>/<run id>/` under `/tmp`. The launcher creates it and refuses one that exists. It holds the review prompt (`input`), what the reviewer prints (`stdout`, `stderr`), its exit code (`exit`, written first as `exit.tmp`), the wrapper's process id (`pid`), and the plugin's record of the review (`run.json`: the conversation's id, the review's settings and targets, and its working directory). An empty `stop` records that the review was asked to stop, and an empty `delivered` that the conversation has its result. A Gemini review also gets `work/.agents/agents/tpr-reviewer.md`, the agent definition `agy` loads, which gives the reviewer tools to read and search files, fetch URLs and return its answer, and none that write.
-- Each conversation's reviews and decisions, in Claude Code's plugin store, so a resumed conversation has them again.
+- Each conversation's reviews and decisions, in Claude Code's plugin store.
 
 It writes no other file, and none of your build, settings or instructions files.
 
