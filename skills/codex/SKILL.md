@@ -20,16 +20,12 @@ Use `review_start` with `reviewer: "codex"`, following the shared guide.
 
 The tool runs the Codex CLI in a read-only sandbox from the current session directory, with live web search and an ephemeral session. Codex reads `artifact.files` from disk; prefer files when surrounding code matters.
 
-If this skill includes a discovery failure, report its diagnostic and follow the recovery guidance below; availability is rechecked when a new session starts. Otherwise, if `review_start` is unavailable, check CLI discovery and mod loading: reviews require this plugin enabled in Claude Code v2.1.299 or later with mods on; claude.ai and Cowork load no mods.
-
 ## Model and effort
 
 Omit `model` and `effort` for the model Codex is configured to use and mode-specific effort defaults; the run then records `model` as null, so name it as Codex's configured default. Override when explicitly requested or justified by the material; the tool's `effort` parameter lists the accepted values.
 
 ## Permissions, failures and recovery
 
-An `artifact.files` path does not prove access. Parser acceptance requires a successful process exit, `turn.completed` and schema-valid output; it does not prove review coverage. Codex does not populate `deniedSteps`, so an empty list cannot establish that every read or search succeeded. Check the returned response for missing evidence.
+An `artifact.files` path does not prove access. Codex does not populate `deniedSteps`, so an empty list cannot establish that every read or search succeeded. Check the returned response for missing evidence.
 
 For an inaccessible target, verify the path and local readability. If a sanitized excerpt supplies the missing evidence, use `artifact.text` and state the narrower scope. Report any necessary repository context that stays inaccessible. Do not bypass the read-only sandbox.
-
-For a failed run, report its `failure` text. Retry only after a concrete change addresses the cause, such as correcting an input or restoring CLI availability. Authentication, rate-limit and environment failures require that condition to change. After a cancellation, resume only when requested. If recovery depends on the user, state the needed action and stop.
