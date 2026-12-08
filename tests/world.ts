@@ -7,7 +7,7 @@ const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isSt
 
 const WINDOWS_CODEX_EXE = '/u/npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe'
 
-export function world(on: On, opts: { windows?: boolean; codex?: boolean; nativeCodex?: string; gemini?: boolean; catalogueError?: string; catalogue?: string; slowResolve?: boolean; slowSetup?: boolean; failWrite?: boolean; failRemove?: boolean; dropPrompts?: boolean; failPrompts?: boolean; holdPrompts?: boolean; failStore?: boolean | string; storeCap?: number; env?: Record<string, string> } = {}) {
+export function world(on: On, opts: { windows?: boolean; codex?: boolean; nativeCodex?: string; gemini?: boolean; catalogueError?: string; catalogue?: string; slowResolve?: boolean; slowSetup?: boolean; failWrite?: boolean; failRemove?: boolean; dropPrompts?: boolean; failPrompts?: boolean; holdPrompts?: boolean; failStore?: boolean; env?: Record<string, string> } = {}) {
   const clock = mock.clock(on)
   const work = '/work'
   const temp = '/tmp/tpr'
@@ -104,9 +104,7 @@ export function world(on: On, opts: { windows?: boolean; codex?: boolean; native
   on('store.get', ($, e) => ({ value: store.get(e.key) }))
   on('store.set', async ($, e) => {
     if (w.holdStore) await new Promise<void>(resolve => w.heldStore.push(resolve))
-    // A string fails only the keys it prefixes.
-    if (opts.failStore === true || (typeof opts.failStore === 'string' && e.key.startsWith(opts.failStore))) return { deny: 'EACCES: the store is not writable' }
-    if (opts.storeCap !== undefined && JSON.stringify(Object.fromEntries(new Map(store).set(e.key, e.value))).length > opts.storeCap) return { deny: 'the store would exceed its cap' }
+    if (opts.failStore) return { deny: 'EACCES: the store is not writable' }
     store.set(e.key, JSON.parse(JSON.stringify(e.value)))
     return { value: undefined }
   })
