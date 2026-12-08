@@ -471,6 +471,13 @@ async function look($: Engine, dir: string, kill: boolean): Promise<Seen> {
   return seen as Seen
 }
 
+// Marks the run stopped and ends its wrapper.
+async function halt($: Engine, id: string): Promise<void> {
+  const dir = await runDirOf($, id)
+  await $.fs.write(`${dir}/stop`, '')
+  await look($, dir, true)
+}
+
 const POLL_MS = 1000
 // How often a running review's wrapper is checked, for a wrapper that died without recording an
 // end, and how long a failed step waits before it is tried again.
@@ -496,8 +503,6 @@ async function collect($: Engine, run: Run, dir: string, cwd: string, gen: numbe
     if (!owned()) return
     stopAsked = true
     recheck.add(id)
-    // At once too, since a host that ends with the call may leave no next poll.
-    detach($.fs.write(`${dir}/stop`, ''))
   }
   if (opts.signal?.aborted) abort()
   opts.signal?.addEventListener('abort', abort)
@@ -856,6 +861,8 @@ export const register: Register = on => {
     const fault = isBackground ? null : await waitFor($, started, next.signal)
     const run = (await read($, runs)).find(r => r.id === id) ?? started.run
     const result = await asResult($, run)
+    // Stopped before the call returns, since a host that ends with the call leaves no next poll.
+    if (!isBackground && next.signal.aborted && run.status === 'running' && gen === generation) await halt($, id).catch(() => undefined)
     if (gen !== generation) return { deny: ENDED }
     if (run.status === 'running' && fault !== null) return { deny: `${id} cannot be collected yet: ${fault}. The plugin keeps trying; read it later with review_results ${id}.` }
     if (run.status !== 'running') reportsEnd(e, run)
