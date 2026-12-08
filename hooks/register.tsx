@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Finding, FindingStatus, Reviewer, Run } from '../types'
 import { AGY_AGENT_FILE, AGY_AGENT_TEXT, EFFORTS, Lines, NAME, SAFE_ID, agyArgv, agyInput, agyParser, buildPrompt, codexArgv, codexParser, defaultEffort, newestGemini, snapshot } from './cli'
 import type { Exe, Outcome, Parser, RawFinding } from './cli'
-import { STATUSES, applyOverrule, applyRecord, citationOf, findingOf, outcome, overrulePrompt, tallyOf } from './findings'
+import { STATUSES, applyOverrule, applyRecord, citationOf, findingOf, outcome, overrulePrompt } from './findings'
 import type { RecordResult } from './findings'
 import { PANE, paneTree } from './pane'
 
@@ -35,14 +35,6 @@ const picker = atom({ plugin: 'third-party-reviewers', key: 'picker' } as const,
 // process; a resumed conversation finds it there.
 type Saved = { savedAt: number; runs: Run[] }
 const savedKey = (sessionId: string) => `runs:${sessionId}`
-// Each run's finding counts, [total, applied, rejected], kept past pruning; the global count is
-// their sum. Each key has one writer, the run's conversation, and takes a whole value, so no
-// two sessions add to one number. A run id is unique only within its ledger, hence the session.
-const countKey = (sessionId: string, runId: string) => `count:${sessionId}/${runId}`
-const countOf = (r: Run) => {
-  const t = tallyOf([r])
-  return [t.total, t.applied, t.rejected]
-}
 // Half the store's 4 MiB, so the conversation in progress has room to grow.
 const STORE_BUDGET = 2 * 1024 * 1024
 let saving: Promise<void> = Promise.resolve()
@@ -165,7 +157,6 @@ async function change($: Engine, fn: (list: Run[]) => Run[], gen = generation): 
     if (gen !== generation) return
     try {
       await $.store.set(savedKey(id), { savedAt: await $.clock.now(), runs: list })
-      await syncCounts($, id, list)
     } catch (err) {
       $.ui.toast(`Could not save the reviews for resuming this conversation: ${err instanceof Error ? err.message : String(err)}`)
     }
@@ -195,27 +186,14 @@ async function rewriteStored($: Engine, sessionId: string, fn: (r: Run) => Run):
   await saving
 }
 
-// Rewrites each run's count that differs from its ledger, so a count a failed write or a race
-// left missing or stale is repaired. The ledger is written first, so it is never the older.
-async function syncCounts($: Engine, sessionId: string, list: readonly Run[]): Promise<void> {
-  for (const r of list) {
-    const count = countOf(r)
-    if (JSON.stringify(await $.store.get(countKey(sessionId, r.id))) !== JSON.stringify(count)) await $.store.set(countKey(sessionId, r.id), count)
-  }
-}
-
-// Syncs every stored ledger's counts, so none goes stale or missing before pruning drops it.
-async function countStored($: Engine): Promise<void> {
-  for (const key of (await $.store.keys()).filter(k => k.startsWith('runs:'))) {
-    await syncCounts($, key.slice('runs:'.length), ((await $.store.get(key)) as Saved).runs)
-  }
-}
-
 // Drops the least recently saved conversations past the budget; the current one stays.
 async function prune($: Engine): Promise<void> {
   const current = savedKey(await $.session.id())
+  const keys = await $.store.keys()
+  // Per-run finding counts, which earlier versions kept.
+  for (const key of keys.filter(k => k.startsWith('count:'))) await $.store.delete(key)
   const others = await Promise.all(
-    (await $.store.keys()).filter(k => k.startsWith('runs:') && k !== current).map(async key => ({ key, saved: (await $.store.get(key)) as Saved })),
+    keys.filter(k => k.startsWith('runs:') && k !== current).map(async key => ({ key, saved: (await $.store.get(key)) as Saved })),
   )
   const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value ?? null)).length
   let size = bytes(await $.store.get(current))
@@ -612,15 +590,7 @@ export const register: Register = on => {
       if (reporting !== gen) void reportStopped($, await $.session.id(), gen)
     }
     await registerTools($, await ensure($))
-    // Pruning waits for the counts, so no ledger goes before its runs are counted.
-    const counted = await countStored($).then(
-      () => true,
-      (err: unknown) => {
-        $.ui.toast(`Could not count earlier reviews, so none were trimmed from the store: ${err instanceof Error ? err.message : String(err)}`)
-        return false
-      },
-    )
-    if (counted) await prune($)
+    await prune($)
     return started
   })
 
