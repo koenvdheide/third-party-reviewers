@@ -20,7 +20,7 @@ Use `review_start` with `reviewer: "gemini"`, following the shared guide.
 
 The tool runs the Antigravity CLI (`agy`) from a temporary directory with read-only tools. It reads the UTF-8 text files at the absolute `artifact.files` paths and embeds numbered snapshots in the prompt, so they need no Antigravity file permissions. Keep the reviewed files unchanged until the review ends: citation checks then read them from disk.
 
-If this skill includes a discovery failure, report its diagnostic and follow the recovery guidance below; availability is rechecked when a new session starts. Otherwise, if `review_start` is unavailable, check CLI discovery and mod loading: reviews require this plugin enabled in Claude Code v2.1.287 or later with mods on; claude.ai and Cowork load no mods.
+If this skill includes a discovery failure, report its diagnostic and follow the recovery guidance below; availability is rechecked when a new session starts. Otherwise, if `review_start` is unavailable, check CLI discovery and mod loading: reviews require this plugin enabled in Claude Code v2.1.299 or later with mods on; claude.ai and Cowork load no mods.
 
 ## Model and effort
 

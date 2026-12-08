@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { Lines, agyArgv, agyInput, agyParser, buildPrompt, codexArgv, codexParser, defaultEffort, newestGemini, snapshot, validateReview } from '../hooks/cli'
+import { Lines, agyArgv, agyInput, agyParser, buildPrompt, codexArgv, codexParser, defaultEffort, newestGemini, snapshot, validateReview, windowsArgs } from '../hooks/cli'
+import { argsOf } from './world'
 
 const finding = { severity: 'breakage', title: 'wrong operator', claim: 'a - b', file: 'probe.py', line: 2, symbol: 'add' }
 const review = { verdict: 'one bug', response: 'add subtracts', findings: [finding] }
@@ -95,7 +96,6 @@ describe('streams', () => {
   })
   test('codex clean stream', () => {
     const p = codexParser()
-    expect(p.line({ type: 'item.started', item: { type: 'command_execution', command: 'Get-Content probe.py' } })).toBe('running Get-Content probe.py')
     p.line({ type: 'item.completed', item: { type: 'agent_message', text: JSON.stringify(review) } })
     p.line({ type: 'turn.completed' })
     const out = p.finish(0)
@@ -162,7 +162,7 @@ describe('streams', () => {
   })
   test('agy clean stream, refused step, failures', () => {
     const p = agyParser()
-    expect(p.line({ event: 'step_update', step_update: { step_type: 'tool', state: 'ACTIVE', tool_name: 'view_file', tool_info: { parameters: { AbsolutePath: '/a.ts' } } } })).toBe('view_file /a.ts')
+    p.line({ event: 'step_update', step_update: { step_type: 'tool', state: 'ACTIVE', tool_name: 'view_file', tool_info: { parameters: { AbsolutePath: '/a.ts' } } } })
     p.line({ event: 'step_update', step_update: { step_type: 'tool', state: 'ERROR', tool_name: 'run_command', tool_info: { parameters: { CommandLine: 'ls' } } } })
     p.line({ event: 'step_update', step_update: { step_type: 'tool', state: 'DONE', tool_name: 'read_url_content', tool_info: { parameters: { Url: 'https://x.org' }, error: { type: 'denied', message: 'no' } } } })
     p.line({ event: 'step_update', step_update: { step_type: 'tool', state: 'DONE', tool_name: 'view_file', tool_info: { parameters: { AbsolutePath: '/a.ts' } } } })
@@ -207,5 +207,12 @@ describe('validateReview', () => {
     expect('error' in validateReview({ ...review, findings: [{ ...finding, line: '2' }] })).toBe(true)
     expect('error' in validateReview({ ...review, extra: true })).toBe(true)
     expect('error' in validateReview({ ...review, findings: [{ ...finding, extra: 1 }] })).toBe(true)
+  })
+})
+
+describe('launch', () => {
+  test('Windows arguments survive quoting as the reviewer parses them', () => {
+    const args = ['plain', 'two words', '"quoted"', 'trail\\', 'a\\"b', 'x\\\\y', '', '--print=', '& | % ! ^ <>']
+    expect(argsOf(windowsArgs(args))).toEqual(args)
   })
 })

@@ -20,7 +20,7 @@ Use `review_start` with `reviewer: "codex"`, following the shared guide.
 
 The tool runs the Codex CLI in a read-only sandbox from the current session directory, with live web search and an ephemeral session. Codex reads `artifact.files` from disk; prefer files when surrounding code matters.
 
-If this skill includes a discovery failure, report its diagnostic and follow the recovery guidance below; availability is rechecked when a new session starts. Otherwise, if `review_start` is unavailable, check CLI discovery and mod loading: reviews require this plugin enabled in Claude Code v2.1.287 or later with mods on; claude.ai and Cowork load no mods.
+If this skill includes a discovery failure, report its diagnostic and follow the recovery guidance below; availability is rechecked when a new session starts. Otherwise, if `review_start` is unavailable, check CLI discovery and mod loading: reviews require this plugin enabled in Claude Code v2.1.299 or later with mods on; claude.ai and Cowork load no mods.
 
 ## Model and effort
 

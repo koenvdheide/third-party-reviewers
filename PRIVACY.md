@@ -19,9 +19,9 @@ The plugin itself has no server, makes no other network requests and adds no tel
 
 ## What stays on your machine
 
-- Each review's details, response and findings, and what was decided about them, are kept per conversation in the plugin's store file, under `plugins/store/` in your Claude Code configuration directory, so a resumed conversation has them again. When a session starts, the plugin deletes the least recently saved conversations beyond the first 2 MiB, always keeping the current one.
+- Each review's details, response and findings, and what was decided about them, are kept per conversation in the plugin's store file, under `plugins/store/` in your Claude Code configuration directory, so a resumed conversation has them again. When a session starts, the plugin deletes the least recently saved conversations beyond the first 2 MiB, always keeping the current one. A running review's details are kept in its temporary directory instead (below).
 - To check the reviewer's citations, the plugin reads the cited files locally. It keeps only the result of the check.
-- An Antigravity review runs in a temporary directory, which the plugin deletes when the review ends, is cancelled or fails to start. If the deletion fails, the plugin shows you the directory's path. A crash can also leave it behind, under `third-party-reviewers/` in your system temp folder.
+- Each review has a temporary directory, under `third-party-reviewers/` in your system temp folder, or `third-party-reviewers-<user>/` under `/tmp` without one. It holds the review prompt (for Antigravity, with the contents of the files under review), everything the reviewer printed, and the review's details and targets with the conversation's id, so that the review survives Claude Code exiting. A failed launch deletes it at once. Otherwise, when a later session starts, the plugin deletes it once the review's result is saved and the conversation has it or the review was stopped, or once neither the directory nor the files directly in it have changed for a week. A deletion that fails shows you the path; a directory the plugin cannot list or read is left for the next session start.
 - Codex runs with `--ephemeral`, so it doesn't save the session transcript. Both CLIs keep their own history, logs or cache according to their own settings, and the plugin doesn't delete those.
 
 ## Contact
