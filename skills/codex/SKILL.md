@@ -24,7 +24,7 @@ If this skill includes a discovery failure, report its diagnostic and follow the
 
 ## Model and effort
 
-Omit `model` and `effort` for the model Codex is configured to use and mode-specific effort defaults; the run then records `model` as null, so name it as Codex's configured default. Override when explicitly requested or justified by the material. Accepted efforts: `low`, `medium`, `high`, `xhigh`; `max` is refused.
+Omit `model` and `effort` for the model Codex is configured to use and mode-specific effort defaults; the run then records `model` as null, so name it as Codex's configured default. Override when explicitly requested or justified by the material; the tool's `effort` parameter lists the accepted values.
 
 ## Permissions, failures and recovery
 

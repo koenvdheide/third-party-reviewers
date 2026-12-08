@@ -747,7 +747,7 @@ async function registerTools($: Engine, i: Installed): Promise<void> {
             files: { type: 'array', items: { type: 'string' }, description: 'absolute paths; Codex reads them, Gemini gets their contents in its prompt' },
           },
         },
-        effort: { type: 'string', description: 'defaults by mode; codex up to xhigh, gemini up to high; never max' },
+        effort: { type: 'string', description: `defaults by mode; codex: ${EFFORTS.codex.join(', ')}; gemini: ${EFFORTS.gemini.join(', ')}` },
         model: { type: 'string', description: 'override; for gemini a base id without an effort suffix' },
       },
     },
