@@ -22,7 +22,7 @@ The tool runs the Antigravity CLI (`agy`) from a temporary directory with read-o
 
 ## Model and effort
 
-Defaults: the newest Gemini release returned by `agy models` when the session starts, with effort set from the mode. Leave `model` unset to use this default. Override when requested or justified by the material: `model` takes a base ID without an effort suffix, and the tool's `effort` parameter lists the accepted values. The tool requests `<model>-<effort>` without rechecking `agy models`, so pick an effort that model offers.
+Defaults: the newest Gemini release returned by `agy models` when the session starts, with effort set from the mode. Leave `model` unset to use this default, except for a meaningfully complex task (red-teaming a spec or plan, a multi-file diff or design, debugging, an incident or security analysis): then set `model` to the most capable Gemini model `agy models` lists; when the listing does not show which that is, keep the default. Override when requested or justified by the material: `model` takes a base ID without an effort suffix, and the tool's `effort` parameter lists the accepted values. The tool requests `<model>-<effort>` without rechecking `agy models`, so pick an effort that model offers.
 
 `agy` also serves `claude-*` models. Selecting one changes the requested model family: explain that before using it and proceed only if the user wants it. Label that result as same-family when Claude is the host.
 

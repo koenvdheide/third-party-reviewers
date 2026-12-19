@@ -22,7 +22,7 @@ The tool runs the Codex CLI in a read-only sandbox from the current session dire
 
 ## Model and effort
 
-Omit `model` and `effort` for the model Codex is configured to use and mode-specific effort defaults; the run then records `model` as null, so name it as Codex's configured default. Override when explicitly requested or justified by the material; the tool's `effort` parameter lists the accepted values.
+For a meaningfully complex task (red-teaming a spec or plan, a multi-file diff or design, debugging, an incident or security analysis), pass `model` set to the most capable model in the catalog `codex debug models` prints (the entry whose description says so), whatever Codex is configured to use. For anything else, omit `model` for the model Codex is configured to use; the run then records `model` as null, so name it as Codex's configured default. Omit `effort` for the mode-specific defaults. Override when explicitly requested or justified by the material; the tool's `effort` parameter lists the accepted values.
 
 ## Permissions, failures and recovery
 
